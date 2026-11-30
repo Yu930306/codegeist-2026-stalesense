@@ -17,7 +17,8 @@ Submitter Devpost account: jesusyhy (already registered, joined Kiroween 2026).
 - **Built with:** Atlassian Forge (nodejs24.x), Jira REST API, Rovo Agent, Rovo
   Skill, Rovo MCP, UI Kit (Forge React)
 - **GitHub repo:** https://github.com/Yu930306/codegeist-2026-stalesense
-  (TODO: create + push — gh CLI not authed in sandbox, needs browser/token)
+  (pushed 2026-11-30, commit a79aeb525ddc7188026079005a68074456e58be3,
+  17 files on main; About description/topics still to set via browser)
 - **Installation link:** TODO — generate after `forge deploy` + `forge install`
   (share link for judges)
 - **Demo video:** TODO — public YouTube < 5 min, per DEMO_SCRIPT.md
@@ -43,8 +44,9 @@ Submitter Devpost account: jesusyhy (already registered, joined Kiroween 2026).
       account login (browser or FORGE_EMAIL + FORGE_API_TOKEN).
 - [ ] **BLOCKED — demo video:** record per DEMO_SCRIPT.md after seeding
       (seed ≥7 days before recording), upload public to YouTube.
-- [ ] **BLOCKED — GitHub repo:** create Yu930306/codegeist-2026-stalesense,
-      push, set About (description + homepage + topics).
+- [x] **GitHub repo:** created + pushed (17 files, main @ a79aeb52);
+      About description/topics still pending (needs browser — no
+      repo-settings tool in the GitHub connector).
 - [ ] **BLOCKED — installation link:** generate share link for judges.
 - [ ] Submit on Devpost only after all boxes above are checked, then record
       the Devpost confirmation here.
