@@ -1,0 +1,210 @@
+modules:
+  jira:projectPage:
+    - key: stalesense-dashboard
+      resource: dashboard
+      resolver:
+        function: ui-resolver
+      render: native
+      title: StaleSense Triage
+  jira:issuePanel:
+    - key: stalesense-issue-panel
+      resource: issue-panel
+      resolver:
+        function: ui-resolver
+      render: native
+      title: Staleness
+  rovo:agent:
+    - key: triage-agent
+      name: StaleSense Triage Agent
+      description: Finds stale Jira work, explains why it is stuck, and clears it — nudges owners, closes dead issues, escalates blocked ones.
+      prompt: resource:agent-prompt;prompt.md
+      conversationStarters:
+        - What stale work do we have?
+        - Triage the oldest issues in this project
+        - Who is overloaded with stale issues?
+      actions:
+        - list-stale-issues
+        - get-issue-context
+        - suggest-triage-action
+        - get-triage-digest
+        - nudge-assignee
+        - apply-triage-decision
+      skills:
+        - triage-playbook
+  rovo:skill:
+    - key: triage-playbook
+      source:
+        dir: skills/triage-playbook
+      dependencies:
+        tools:
+          - list-stale-issues
+          - get-issue-context
+          - suggest-triage-action
+          - get-triage-digest
+  rovo:mcp:
+    - key: stalesense-mcp
+      name: StaleSense MCP
+      tools:
+        - list-stale-issues
+        - get-issue-context
+        - suggest-triage-action
+        - get-triage-digest
+        - nudge-assignee
+        - apply-triage-decision
+  action:
+    - key: list-stale-issues
+      name: List stale issues
+      function: list-stale-issues-fn
+      actionVerb: GET
+      description: >
+        Lists Jira issues in a project that have not been updated for at least
+        a given number of days, with a staleness score and a suggested triage
+        action for each one. Use it to find stuck or forgotten work.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example PROJ.
+        daysStale:
+          title: Days stale
+          type: number
+          required: false
+          description: Minimum days since the last update. Defaults to 30.
+        maxResults:
+          title: Max results
+          type: number
+          required: false
+          description: Maximum issues to return. Defaults to 25, maximum 50.
+    - key: get-issue-context
+      name: Get issue context
+      function: get-issue-context-fn
+      actionVerb: GET
+      description: >
+        Fetches the full context of one Jira issue: summary, status, priority,
+        assignee, reporter, days since last update, last comment, and the
+        people involved.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PROJ-123.
+    - key: suggest-triage-action
+      name: Suggest triage action
+      function: suggest-triage-action-fn
+      actionVerb: GET
+      description: >
+        Recommends the best next step for one stale Jira issue (nudge the
+        assignee, close it, escalate it, assign an owner, or keep watching)
+        with a short reason. Deterministic rules, no guessing.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PROJ-123.
+    - key: get-triage-digest
+      name: Get triage digest
+      function: get-triage-digest-fn
+      actionVerb: GET
+      description: >
+        Returns a triage digest for a project: total stale issues, the oldest
+        ones, counts by status and by assignee, and how many have no owner.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example PROJ.
+        daysStale:
+          title: Days stale
+          type: number
+          required: false
+          description: Minimum days since the last update. Defaults to 30.
+    - key: nudge-assignee
+      name: Nudge assignee
+      function: nudge-assignee-fn
+      actionVerb: CREATE
+      description: >
+        Posts a polite status-request comment on a Jira issue, mentioning the
+        assignee when one exists. Use it when an issue has gone quiet and
+        someone should confirm whether it is still needed.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PROJ-123.
+        message:
+          title: Message
+          type: string
+          required: false
+          description: Optional custom message. Defaults to a short status request.
+    - key: apply-triage-decision
+      name: Apply triage decision
+      function: apply-triage-decision-fn
+      actionVerb: UPDATE
+      description: >
+        Applies a triage decision to a Jira issue. close moves it to a Done
+        status, escalate adds the needs-escalation label and a comment, keep
+        adds the triage-reviewed label, reassign moves it to a new owner.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PROJ-123.
+        decision:
+          title: Decision
+          type: string
+          required: true
+          description: One of close, escalate, keep, reassign.
+        note:
+          title: Note
+          type: string
+          required: false
+          description: Optional note to record as a comment with the decision.
+        assignee:
+          title: New assignee
+          type: string
+          required: false
+          description: For reassign only. Email or display name of the new assignee.
+  function:
+    - key: ui-resolver
+      handler: resolvers.handler
+    - key: list-stale-issues-fn
+      handler: actions.listStaleIssues
+    - key: get-issue-context-fn
+      handler: actions.getIssueContext
+    - key: suggest-triage-action-fn
+      handler: actions.suggestTriageAction
+    - key: get-triage-digest-fn
+      handler: actions.getTriageDigest
+    - key: nudge-assignee-fn
+      handler: actions.nudgeAssignee
+    - key: apply-triage-decision-fn
+      handler: actions.applyTriageDecision
+resources:
+  - key: dashboard
+    path: src/frontend/index.jsx
+  - key: issue-panel
+    path: src/frontend/issue-panel.jsx
+  - key: agent-prompt
+    path: src/prompts
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/5998ee62-63a2-4703-bbd9-d23d2a66cf15
+  rovo:
+    tag: stale
+    description: Find and clear stale Jira work with a triage agent
+    keywords: ["jira-triage", "stale-issues", "backlog-health"]
